@@ -21,10 +21,10 @@ type Client struct {
 	dialer            N.Dialer
 	logger            logger.Logger
 	protocol          byte
+	h2MuxStreamWindow int
 	maxConnections    int
 	minStreams        int
 	maxStreams        int
-	h2MuxStreamWindow int
 	padding           bool
 	tcpTimeout        time.Duration
 	access            sync.Mutex
@@ -36,10 +36,10 @@ type Options struct {
 	Dialer            N.Dialer
 	Logger            logger.Logger
 	Protocol          string
+	H2MuxStreamWindow int
 	MaxConnections    int
 	MinStreams        int
 	MaxStreams        int
-	H2MuxStreamWindow int
 	Padding           bool
 	TCPTimeout        time.Duration
 	Brutal            BrutalOptions
@@ -55,16 +55,13 @@ func NewClient(options Options) (*Client, error) {
 	if options.H2MuxStreamWindow < 0 || options.H2MuxStreamWindow > math.MaxInt32 {
 		return nil, E.New("h2mux-stream-window must be between 0 and 2147483647 bytes")
 	}
-	if options.H2MuxStreamWindow > 0 && !h2MuxWindowConfigSupported {
-		return nil, E.New("h2mux-stream-window requires Go 1.24 or newer")
-	}
 	client := &Client{
 		dialer:            options.Dialer,
 		logger:            options.Logger,
+		h2MuxStreamWindow: options.H2MuxStreamWindow,
 		maxConnections:    options.MaxConnections,
 		minStreams:        options.MinStreams,
 		maxStreams:        options.MaxStreams,
-		h2MuxStreamWindow: options.H2MuxStreamWindow,
 		padding:           options.Padding,
 		tcpTimeout:        options.TCPTimeout,
 		brutal:            options.Brutal,

@@ -235,10 +235,16 @@ func (c *clientPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) 
 	if err != nil {
 		return
 	}
-	if cap(p) < int(length) {
-		return 0, nil, io.ErrShortBuffer
+	if len(p) < int(length) {
+		// On most platform, if the provided byte slice is smaller than the actual size of the received UDP datagram,
+		// `ReadFrom` does not throw an error; any remaining data is silently truncated.
+		n, err = io.ReadFull(c.conn, p)
+		if err == nil {
+			_, err = io.CopyN(io.Discard, c.conn, int64(length)-int64(n))
+		}
+	} else {
+		n, err = io.ReadFull(c.conn, p[:length])
 	}
-	n, err = io.ReadFull(c.conn, p[:length])
 	return
 }
 

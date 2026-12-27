@@ -1,11 +1,8 @@
-//go:build go1.24
-
 package mux
 
 import (
 	"bytes"
 	"fmt"
-	"golang.org/x/net/http2"
 	"io"
 	"math"
 	"net"
@@ -16,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/metacubex/sing-mux/http2"
 )
 
 type windowRecordingConn struct {

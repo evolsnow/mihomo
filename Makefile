@@ -1,7 +1,7 @@
 NAME=mihomo
 BINDIR=bin
 # Keep this aligned with the upstream release used as the fork's base.
-UPSTREAM_VERSION ?= v1.19.34
+UPSTREAM_VERSION ?= v1.19.36
 VERSION ?= $(UPSTREAM_VERSION)-h2
 
 BUILDTIME=$(shell date -u)

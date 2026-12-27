@@ -2,7 +2,6 @@ package mux
 
 import (
 	"context"
-	"crypto/tls"
 	"io"
 	"net"
 	"net/http"
@@ -17,7 +16,7 @@ import (
 	E "github.com/metacubex/sing/common/exceptions"
 	N "github.com/metacubex/sing/common/network"
 
-	"golang.org/x/net/http2"
+	"github.com/metacubex/sing-mux/http2"
 )
 
 const idleTimeout = 30 * time.Second
@@ -171,16 +170,13 @@ type h2MuxClientSession struct {
 }
 
 func newH2MuxClient(conn net.Conn, streamWindow int) (*h2MuxClientSession, error) {
-	transport, err := newH2MuxTransport(streamWindow)
-	if err != nil {
-		return nil, err
+	session := &h2MuxClientSession{
+		transport: &http2.Transport{
+			ReadIdleTimeout:           idleTimeout,
+			MaxReadFrameSize:          buf.BufferSize,
+			MaxReceiveBufferPerStream: int32(streamWindow),
+		},
 	}
-	transport.DialTLSContext = func(ctx context.Context, network, addr string, cfg *tls.Config) (net.Conn, error) {
-		return conn, nil
-	}
-	transport.ReadIdleTimeout = idleTimeout
-	transport.MaxReadFrameSize = buf.BufferSize
-	session := &h2MuxClientSession{transport: transport}
 	session.transport.ConnPool = session
 	clientConn, err := session.transport.NewClientConn(conn)
 	if err != nil {

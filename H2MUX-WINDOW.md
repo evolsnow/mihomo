@@ -9,13 +9,13 @@ smux:
   h2mux-stream-window: 33554432
 ```
 
-参数只适用于 `h2mux`。负值、超过 `2147483647` 的值及其他复用协议误用该参数都会报错。新窗口需要 Go 1.24+；旧 Go 构建仍可使用默认窗口，但不会静默接受新窗口参数。
+参数只适用于 `h2mux`。负值、超过 `2147483647` 的值及其他复用协议误用该参数都会报错。自 `sing-mux v0.3.14` 内嵌 `http2` 包后，该参数直接通过内嵌 `http2.Transport.MaxReceiveBufferPerStream` 配置，不再依赖 `net/http` 的 `http.HTTP2Config`。
 
 ## 实现
 
 - `adapter/outbound/singmux.go` 接收节点配置并传给 `sing-mux`。
-- `third_party/sing-mux` 保存基于上游 `v0.3.12` 的必要定制源码和原有许可证，`go.mod` 使用相对路径 `replace`，无需 `/tmp` 补丁或另一个远端仓库。
-- 通过标准库 `http.HTTP2Config.MaxReceiveBufferPerStream` 和 `http2.ConfigureTransports` 设置单流窗口；保留原有连接池、底层代理连接回调、帧大小及空闲检测。
+- `third_party/sing-mux` 保存基于上游 `v0.3.14` 的必要定制源码和原有许可证，`go.mod` 使用相对路径 `replace`，无需 `/tmp` 补丁或另一个远端仓库。
+- 通过内嵌 `http2.Transport.MaxReceiveBufferPerStream`（经 `http2/config.go` 的 `configFromTransport` 写入 `MaxUploadBufferPerStream`）设置单流窗口；保留原有连接池、帧大小及空闲检测。
 - 接收窗口在新会话创建时通过标准 HTTP/2 SETTINGS 通告。已有会话不会因为配置文件写入而自动扩窗。
 
 下载方向需要在客户端设置，例如 gw。服务端会处理标准窗口通告，不要求同步更新。32 MiB 按流计算，应结合活跃流数量观察内存。
@@ -29,7 +29,7 @@ make h2window-build
 
 候选二进制默认写入 `/tmp/mihomo-h2window`，构建使用 `GOAMD64=v3`、`CGO_ENABLED=0` 和 `with_gvisor`。也可以通过 `H2WINDOW_BIN` 指定其他临时路径。
 
-本地构建和 CI 打包统一使用 `<上游版本>-h2`，当前为 `v1.19.34-h2`；二进制版本和压缩包文件名均使用此版本。同步上游后更新 `Makefile` 中的 `UPSTREAM_VERSION`，也可以在构建时通过 `UPSTREAM_VERSION` 覆盖。
+本地构建和 CI 打包统一使用 `<上游版本>-h2`，当前为 `v1.19.36-h2`；二进制版本和压缩包文件名均使用此版本。同步上游后更新 `Makefile` 中的 `UPSTREAM_VERSION`，也可以在构建时通过 `UPSTREAM_VERSION` 覆盖。
 
 测试覆盖配置解析及错误参数、实际 4/16/32 MiB SETTINGS、连接级额度不变、同一会话上的多流复用。
 
